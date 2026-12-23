@@ -1,60 +1,20 @@
-// Componentes bitECS (API 0.4 "core"): cada componente es un objeto plano de
-// arrays indexados por entity id (Structure of Arrays).
+// Componentes bitECS 0.4: arrays indexados por id de entidad (Structure of Arrays).
 
 export const Position = { x: [], y: [] };
-export const Velocity = { x: [], y: [] };
-export const Health = { current: [], max: [] };
+export const Health = { current: [], max: [], hitAt: [] };
 
-// enemyType: 0 = normal, 1 = fast, 2 = tank (ver ENEMY_TYPE_IDS en constants)
-export const Enemy = {
-  speed: [],
-  goldReward: [],
-  pathProgress: [],
-  pathIndex: [],
-  enemyType: [],
-};
+// route: índice del camino que sigue, para niveles con más de una entrada.
+export const Enemy = { speed: [], goldReward: [], armor: [], pathProgress: [], pathIndex: [], route: [], enemyType: [] };
 
-// towerType: 0 = ARROW, 1 = CANNON, 2 = ICE (ver TOWER_TYPE_IDS en constants)
-// specialization: 0 = ninguna, 1 = primera rama, 2 = segunda rama
+// specialization: 0 = ninguna, 1 = primera rama, 2 = segunda rama. aim: ángulo del último disparo.
 export const Tower = {
-  range: [],
-  damage: [],
-  fireRate: [],
-  lastFireTime: [],
-  cost: [],
-  level: [],
-  towerType: [],
-  specialization: [],
-  gridX: [],
-  gridY: [],
+  range: [], damage: [], fireRate: [], lastFireTime: [], level: [], towerType: [],
+  specialization: [], gridX: [], gridY: [], aim: [], builtAt: [],
 };
 
-// targetEid: entidad enemiga perseguida (para que el proyectil siga
-// impactando aunque el enemigo se haya movido desde el disparo).
-export const Projectile = {
-  speed: [],
-  damage: [],
-  targetX: [],
-  targetY: [],
-  fromX: [],
-  fromY: [],
-  targetEid: [],
-  fromTowerType: [],
-};
+// targetEid: enemigo perseguido, para que el proyectil lo siga aunque se mueva.
+export const Projectile = { speed: [], damage: [], targetX: [], targetY: [], fromX: [], fromY: [], targetEid: [], fromTowerType: [] };
 
-// sprite y container son referencias a objetos PIXI, no datos numéricos,
-// por eso viven en arrays JS normales en lugar de arrays tipados.
-export const Renderable = {
-  sprite: [],
-  width: [],
-  height: [],
-  tint: [],
-  visible: [],
-};
-
-export const Slow = { factor: [], duration: [], remaining: [] };
+export const Slow = { factor: [], remaining: [] };
 export const Poison = { dps: [], remaining: [] };
 export const Regen = { hps: [] };
-
-export const Flying = {};
-export const GroundOnly = {};

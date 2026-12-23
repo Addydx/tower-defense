@@ -1,6 +1,6 @@
 import { query } from 'bitecs';
-import { Position, Tower, Enemy, Health, Renderable } from '../components.js';
-import { TOWER_TYPE_BY_ID, TOWER_TYPES, PROJECTILE_SPEED } from '../constants.js';
+import { Position, Tower, Enemy, Health } from '../components.js';
+import { TOWER_TYPE_BY_ID, TOWER_TYPES } from '../constants.js';
 import { getSpecialization } from '../towerStats.js';
 import { createProjectile } from '../entities.js';
 
@@ -34,81 +34,47 @@ export function acquireTarget(world, towerEid) {
 }
 
 /**
- * Actualiza el targeting y disparo de todas las torres. Los proyectiles
- * creados se registran en `projectileEffects` con su configuración extra
- * (splash, veneno, congelación...) para que projectileSystem la use al
- * impactar.
+ * Actualiza el targeting y disparo de todas las torres. La configuración extra
+ * de cada proyectil (área, veneno, congelación...) queda en `projectileEffects`
+ * para que projectileSystem la use al impactar.
  */
-export function updateTowers(world, { dt, time, projectileLayer, projectileEffects, onShoot, onFlame }) {
-  const towers = query(world, [Position, Tower]);
-
-  for (const eid of towers) {
-    const towerTypeName = TOWER_TYPE_BY_ID[Tower.towerType[eid]];
-    const baseStats = TOWER_TYPES[towerTypeName];
-    const spec = getSpecialization(towerTypeName, Tower.specialization[eid]);
+export function updateTowers(world, { dt, time, projectileEffects, onShoot, onFlame }) {
+  for (const eid of query(world, [Position, Tower])) {
+    const type = TOWER_TYPE_BY_ID[Tower.towerType[eid]];
+    const base = TOWER_TYPES[type];
+    const spec = getSpecialization(type, Tower.specialization[eid]);
     const target = acquireTarget(world, eid);
+    if (target === null) continue;
+
+    const angle = Math.atan2(Position.y[target] - Position.y[eid], Position.x[target] - Position.x[eid]);
+    Tower.aim[eid] = angle;
 
     if (spec?.flamethrower) {
-      if (target !== null) {
-        const angle = Math.atan2(Position.y[target] - Position.y[eid], Position.x[target] - Position.x[eid]);
-        applyConeDamage(world, eid, angle, spec, dt);
-        onFlame?.(Position.x[eid], Position.y[eid], angle);
-      }
+      applyConeDamage(world, eid, angle, spec, dt, time);
+      onFlame?.(eid, angle);
       continue;
     }
 
-    if (target === null) continue;
-
-    const fireInterval = 1 / Tower.fireRate[eid];
-    if (time - Tower.lastFireTime[eid] < fireInterval) continue;
+    if (time - Tower.lastFireTime[eid] < 1 / Tower.fireRate[eid]) continue;
     Tower.lastFireTime[eid] = time;
 
-    const shots = spec?.multishot ?? 1;
-    const perShotDamageMult = spec?.shotDamageMult ?? 1;
-
-    for (let i = 0; i < shots; i++) {
-      const options = {
-        targetEid: target,
-        towerType: Tower.towerType[eid],
-        speed: PROJECTILE_SPEED,
-        projectileColor: baseStats.projectileColor,
-      };
-
-      const effects = {};
-      if (spec?.splashRadius) effects.splashRadius = spec.splashRadius;
-      if (spec?.poison) effects.poison = spec.poison;
-      if (spec?.freezeChance) {
-        effects.freezeChance = spec.freezeChance;
-        effects.freezeDuration = spec.freezeDuration;
-      }
-      if (spec?.aoeSlowRadius) {
-        effects.aoeSlowRadius = spec.aoeSlowRadius;
-        effects.baseSlow = { factor: baseStats.slowFactor ?? 0.5, duration: baseStats.slowDuration ?? 2 };
-      } else if (towerTypeName === 'ICE') {
-        effects.baseSlow = { factor: baseStats.slowFactor, duration: baseStats.slowDuration };
-      }
-
-      const projEid = createProjectile(
-        world,
-        Position.x[eid],
-        Position.y[eid],
-        Position.x[target],
-        Position.y[target],
-        Tower.damage[eid] * perShotDamageMult,
-        projectileLayer,
-        options
-      );
-      projectileEffects.set(projEid, effects);
+    const effects = { splashRadius: spec?.splashRadius ?? base.splashRadius, poison: spec?.poison };
+    if (spec?.freezeChance) {
+      effects.freezeChance = spec.freezeChance;
+      effects.freezeDuration = spec.freezeDuration;
     }
+    if (base.slowFactor) effects.baseSlow = { factor: base.slowFactor, duration: base.slowDuration };
+    if (spec?.aoeSlowRadius) effects.aoeSlowRadius = spec.aoeSlowRadius;
 
-    const towerSprite = Renderable.sprite[eid];
-    if (towerSprite) towerSprite.recoilTimer = 0.1;
-
-    onShoot?.(towerTypeName, eid);
+    for (let i = 0; i < (spec?.multishot ?? 1); i++) {
+      const shot = createProjectile(world, eid, target, Tower.damage[eid] * (spec?.shotDamageMult ?? 1));
+      projectileEffects.set(shot, effects);
+    }
+    onShoot?.(type, eid);
   }
 }
 
-function applyConeDamage(world, towerEid, angle, spec, dt) {
+function applyConeDamage(world, towerEid, angle, spec, dt, time) {
   const enemies = query(world, [Position, Enemy, Health]);
   const tx = Position.x[towerEid];
   const ty = Position.y[towerEid];
@@ -127,5 +93,6 @@ function applyConeDamage(world, towerEid, angle, spec, dt) {
     if (diff > Math.PI) diff = 2 * Math.PI - diff;
     if (diff > halfAngle) continue;
     Health.current[eid] -= dps * dt;
+    Health.hitAt[eid] = time;
   }
 }
