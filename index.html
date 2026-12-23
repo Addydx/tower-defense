@@ -2,34 +2,95 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Tower Defense</title>
-    <style>
-      html, body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-        background: #000000;
-        overflow: hidden;
-        overscroll-behavior: none;
-      }
-
-      #game-container {
-        width: 100vw;
-        height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      #game-container canvas {
-        display: block;
-      }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tower Defense, de Alex Méndez</title>
+    <meta name="description" content="Coloca torres, frena a los goblins y protege el castillo. Seis mapas, gratis y en el navegador." />
+    <meta property="og:title" content="Tower Defense" />
+    <meta property="og:description" content="Coloca torres, frena a los goblins y protege el castillo. Seis mapas, gratis y en el navegador." />
+    <meta property="og:image" content="https://addydx.github.io/tower-defense/portada.png" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
+    <script>
+      document.documentElement.dataset.theme =
+        localStorage.getItem('td_theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    </script>
+    <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
-    <div id="game-container"></div>
+    <main id="home">
+      <header class="top">
+        <a href="https://addydx.com">addydx.com</a>
+        <button type="button" class="quiet" data-theme-toggle></button>
+      </header>
+      <section class="hero">
+        <div>
+          <h1>Tower Defense</h1>
+          <p>Coloca torres junto al camino y no dejes que lleguen al castillo.</p>
+          <div class="actions">
+            <button type="button" class="primary" id="play-next"></button>
+            <button type="button" data-help>Cómo se juega</button>
+          </div>
+        </div>
+        <canvas id="demo" aria-hidden="true"></canvas>
+      </section>
+      <section aria-labelledby="maps-title">
+        <h2 id="maps-title">Mapas</h2>
+        <ol id="maps"></ol>
+      </section>
+    </main>
+
+    <div id="play" hidden>
+      <canvas id="board" tabindex="0" aria-label="Tablero. Usa las flechas para moverte y Enter para construir."></canvas>
+      <div class="hud">
+        <button type="button" class="quiet" id="leave">Mapas</button>
+        <p class="where"><strong id="map-name"></strong><span id="wave-label"></span></p>
+        <p class="stat gold" id="gold-stat"><span>Oro</span><b id="gold"></b></p>
+        <p class="stat lives" id="lives-stat"><span>Vidas</span><b id="lives"></b></p>
+      </div>
+      <aside id="coach" hidden aria-live="polite">
+        <canvas id="coach-icon" data-size="56" hidden></canvas>
+        <div>
+          <p id="coach-text"></p>
+          <div class="actions">
+            <button type="button" id="coach-next"></button>
+            <button type="button" class="quiet" id="coach-skip">Saltar guía</button>
+          </div>
+        </div>
+      </aside>
+      <div class="dock">
+        <div id="next-wave"></div>
+        <button type="button" class="primary" id="start"></button>
+        <div class="tools">
+          <button type="button" class="quiet" id="speed" aria-pressed="false">Rápido</button>
+          <button type="button" class="quiet" id="pause" aria-pressed="false">Pausa</button>
+          <button type="button" class="quiet" id="sound" aria-pressed="false">Sonido</button>
+          <button type="button" class="quiet" data-help>Ayuda</button>
+          <button type="button" class="quiet" data-theme-toggle></button>
+        </div>
+      </div>
+      <section id="panel" hidden aria-label="Torre"></section>
+      <p id="toast" role="status"></p>
+    </div>
+
+    <dialog id="result" aria-labelledby="result-title"></dialog>
+    <dialog id="help" aria-labelledby="help-title">
+      <h2 id="help-title" tabindex="-1" autofocus>Cómo se juega</h2>
+      <ol class="steps">
+        <li><b>Mira el camino.</b> Las flechas muestran por dónde vienen.</li>
+        <li><b>Toca una casilla libre</b> y elige una torre. Cuesta oro.</li>
+        <li><b>Empieza la oleada.</b> Cada enemigo que cae te da más oro.</li>
+        <li><b>Toca una torre</b> para mejorarla o venderla.</li>
+      </ol>
+      <h3>Tus torres</h3>
+      <ul class="guide" id="guide-towers"></ul>
+      <h3>Quién viene</h3>
+      <ul class="guide" id="guide-enemies"></ul>
+      <p class="keys">Con teclado: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> eligen torre, <kbd>Espacio</kbd> empieza la oleada, <kbd>P</kbd> pausa y <kbd>Esc</kbd> cierra.</p>
+      <div class="actions">
+        <button type="button" class="primary" id="help-close">Entendido</button>
+        <button type="button" id="replay-guide">Jugar con guía</button>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
