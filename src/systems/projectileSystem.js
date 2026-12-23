@@ -1,7 +1,6 @@
 import { query, entityExists, hasComponent, addComponent, removeComponent, removeEntity } from 'bitecs';
-import { Position, Projectile, Enemy, Health, Renderable, Slow, Poison, Regen } from '../components.js';
+import { Position, Projectile, Enemy, Health, Slow, Poison, Regen } from '../components.js';
 import { PROJECTILE_HIT_DISTANCE } from '../constants.js';
-import { releaseProjectileGraphics } from '../entities.js';
 
 /**
  * Mueve los proyectiles hacia su objetivo (actualizando el punto de
@@ -9,7 +8,7 @@ import { releaseProjectileGraphics } from '../entities.js';
  * ralentización, veneno y congelación según la configuración en
  * `projectileEffects`.
  */
-export function updateProjectiles(world, dt, { projectileEffects, onImpact, onEnemyHit }) {
+export function updateProjectiles(world, dt, { projectileEffects, time, onImpact }) {
   const projectiles = query(world, [Position, Projectile]);
 
   for (const eid of projectiles) {
@@ -29,8 +28,8 @@ export function updateProjectiles(world, dt, { projectileEffects, onImpact, onEn
     const step = Projectile.speed[eid] * dt;
 
     if (dist <= Math.max(step, PROJECTILE_HIT_DISTANCE)) {
-      resolveImpact(world, eid, targetAlive ? targetEid : -1, tx, ty, { projectileEffects, onImpact, onEnemyHit });
-      destroyProjectile(world, eid);
+      resolveImpact(world, eid, targetAlive ? targetEid : -1, tx, ty, { projectileEffects, time, onImpact });
+      removeEntity(world, eid);
       continue;
     }
 
@@ -40,16 +39,15 @@ export function updateProjectiles(world, dt, { projectileEffects, onImpact, onEn
   }
 }
 
-function resolveImpact(world, projEid, targetEid, x, y, { projectileEffects, onImpact, onEnemyHit }) {
+function resolveImpact(world, projEid, targetEid, x, y, { projectileEffects, time, onImpact }) {
   const effects = projectileEffects.get(projEid) ?? {};
   projectileEffects.delete(projEid);
   const damage = Projectile.damage[projEid];
 
-  onImpact?.(x, y);
+  onImpact?.(x, y, Projectile.fromTowerType[projEid], Boolean(effects.splashRadius));
 
   if (targetEid >= 0) {
-    applyDamage(world, targetEid, damage);
-    onEnemyHit?.(targetEid);
+    applyDamage(targetEid, damage, time);
     applyOnHitEffects(world, targetEid, effects);
   }
 
@@ -59,8 +57,7 @@ function resolveImpact(world, projEid, targetEid, x, y, { projectileEffects, onI
       if (eid === targetEid) continue;
       const d = Math.hypot(Position.x[eid] - x, Position.y[eid] - y);
       if (d <= effects.splashRadius) {
-        applyDamage(world, eid, damage);
-        onEnemyHit?.(eid);
+        applyDamage(eid, damage, time);
       }
     }
   }
@@ -94,19 +91,18 @@ function applySlow(world, eid, factor, duration) {
   if (!hasComponent(world, eid, Slow) || Slow.remaining[eid] < duration) {
     addComponent(world, eid, Slow);
     Slow.factor[eid] = factor;
-    Slow.duration[eid] = duration;
     Slow.remaining[eid] = duration;
   }
 }
 
-function applyDamage(world, eid, amount) {
-  Health.current[eid] -= amount;
+/** La armadura absorbe parte de cada golpe, pero siempre pasa al menos un 20 %. */
+export function damageAfterArmor(amount, armor) {
+  return Math.max(amount * 0.2, amount - armor);
 }
 
-function destroyProjectile(world, eid) {
-  const sprite = Renderable.sprite[eid];
-  if (sprite) releaseProjectileGraphics(sprite);
-  removeEntity(world, eid);
+function applyDamage(eid, amount, time) {
+  Health.current[eid] -= damageAfterArmor(amount, Enemy.armor[eid]);
+  Health.hitAt[eid] = time;
 }
 
 /** Aplica el daño por segundo del veneno a todos los envenenados. */

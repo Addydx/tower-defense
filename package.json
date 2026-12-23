@@ -1,22 +1,29 @@
 {
   "name": "tower-defense",
-  "version": "1.0.0",
-  "description": "Tower Defense en el navegador con PixiJS y bitECS",
+  "version": "2.0.0",
+  "description": "Tower defense isométrico para el navegador, con seis mapas. Canvas 2D y bitECS.",
   "type": "module",
-  "main": "src/main.js",
   "scripts": {
     "dev": "vite",
+    "test": "node --test test/game.test.js",
     "build": "vite build",
     "preview": "vite preview"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "tower-defense",
+    "juego",
+    "canvas",
+    "bitecs",
+    "vite"
+  ],
+  "author": "Alex Méndez",
   "license": "ISC",
   "dependencies": {
-    "bitecs": "^0.4.0",
-    "pixi.js": "^7.4.3"
+    "bitecs": "^0.4.0"
   },
   "devDependencies": {
-    "vite": "^8.2.1"
-  }
+    "vite": "^8.4.5"
+  },
+  "homepage": "https://addydx.github.io/tower-defense/",
+  "private": true
 }

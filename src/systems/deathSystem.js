@@ -1,24 +1,11 @@
 import { query, removeEntity } from 'bitecs';
-import { Health, Enemy, Renderable } from '../components.js';
+import { Health, Enemy, Position } from '../components.js';
 
-/**
- * Detecta enemigos con salud <= 0, otorga su recompensa, dispara los
- * callbacks de muerte (partículas/sonido/blink) y elimina la entidad.
- */
-export function updateDeaths(world, { onDeath }) {
-  const enemies = query(world, [Health, Enemy]);
-
-  for (const eid of enemies) {
+/** Retira a los enemigos sin vida y avisa para dar la recompensa. */
+export function updateDeaths(world, onDeath) {
+  for (const eid of query(world, [Health, Enemy])) {
     if (Health.current[eid] > 0) continue;
-
-    const sprite = Renderable.sprite[eid];
-    const gold = Enemy.goldReward[eid];
-    const x = sprite?.x ?? 0;
-    const y = sprite?.y ?? 0;
-    const color = sprite?.baseColor ?? 0xffffff;
-
-    onDeath?.({ eid, sprite, gold, x, y, color });
-
+    onDeath({ gold: Enemy.goldReward[eid], x: Position.x[eid], y: Position.y[eid], type: Enemy.enemyType[eid] });
     removeEntity(world, eid);
   }
 }

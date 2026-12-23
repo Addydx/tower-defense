@@ -13,7 +13,7 @@ export const SPECIALIZATIONS = {
     1: {
       id: 1,
       name: 'Francotirador',
-      icon: '🏹',
+      hint: 'Alcanza casi todo el mapa y pega muy fuerte.',
       cost: SPECIALIZATION_COST,
       damageMult: 1.8,
       rangeMult: 2.0,
@@ -22,7 +22,7 @@ export const SPECIALIZATIONS = {
     2: {
       id: 2,
       name: 'Guardabosques',
-      icon: '🌿',
+      hint: 'Tres flechas a la vez, con veneno.',
       cost: SPECIALIZATION_COST,
       multishot: 3,
       shotDamageMult: 0.8,
@@ -33,16 +33,16 @@ export const SPECIALIZATIONS = {
     1: {
       id: 1,
       name: 'Artillería',
-      icon: '💥',
+      hint: 'Explosión enorme para grupos grandes.',
       cost: SPECIALIZATION_COST,
-      damageMult: 2.5,
-      fireRateMult: 0.5,
-      splashRadius: 50,
+      damageMult: 2.2,
+      fireRateMult: 0.8,
+      splashRadius: 100,
     },
     2: {
       id: 2,
       name: 'Lanzallamas',
-      icon: '🔥',
+      hint: 'Fuego continuo. Ignora armaduras.',
       cost: SPECIALIZATION_COST,
       flamethrower: true,
       coneAngleDeg: 50,
@@ -53,7 +53,7 @@ export const SPECIALIZATIONS = {
     1: {
       id: 1,
       name: 'Congelación',
-      icon: '❄️',
+      hint: 'A veces los deja quietos por completo.',
       cost: SPECIALIZATION_COST,
       freezeChance: 0.3,
       freezeDuration: 2,
@@ -61,7 +61,7 @@ export const SPECIALIZATIONS = {
     2: {
       id: 2,
       name: 'Ventisca',
-      icon: '🌨️',
+      hint: 'Frena a todos los que estén cerca del golpe.',
       cost: SPECIALIZATION_COST,
       aoeSlowRadius: 60,
     },
@@ -69,7 +69,6 @@ export const SPECIALIZATIONS = {
 };
 
 export function getSpecialization(towerTypeName, specializationId) {
-  if (!specializationId) return null;
   return SPECIALIZATIONS[towerTypeName]?.[specializationId] ?? null;
 }
 
@@ -103,11 +102,12 @@ export function getUpgradeCost(nextLevel) {
   return TOWER_UPGRADE_COST[nextLevel] ?? null;
 }
 
-export function getSellValue(towerTypeName, level) {
+export function getSellValue(towerTypeName, level, specializationId = 0) {
   const base = TOWER_TYPES[towerTypeName];
   let totalSpent = base.cost;
   for (let lvl = 2; lvl <= level; lvl++) {
     totalSpent += TOWER_UPGRADE_COST[lvl] ?? 0;
   }
-  return Math.round(totalSpent * 0.5);
+  if (specializationId) totalSpent += SPECIALIZATION_COST;
+  return Math.round(totalSpent * 0.6);
 }

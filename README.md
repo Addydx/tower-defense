@@ -1,84 +1,61 @@
-# 🗼 Tower Defense
+# Tower Defense
 
-**[▶ Jugar online](https://addydx.github.io/tower-defense/)**
+Juego de defensa de torres para el navegador. Coloca torres junto al camino y no dejes que lleguen al castillo.
 
-Tower Defense pixel art en el navegador, hecho con **PixiJS 7** (render 2D) y **bitECS** (arquitectura Entity-Component-System). Todos los sprites, tiles, iconos y efectos se generan proceduralmente con Canvas 2D — no hay imágenes ni spritesheets externas.
+**[Jugar en línea](https://addydx.github.io/tower-defense/)**
 
-## Requisitos
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/juego-oscuro.png">
+  <img src="docs/juego-claro.png" alt="Partida en Pradera: torres a la orilla del camino, goblins avanzando y el castillo al final">
+</picture>
 
-- Node.js 18+
-- npm
+## Mapas
 
-## Instalación y ejecución
+Seis mapas, cada uno con algo nuevo que aprender. Al ganar uno se abre el siguiente, y después puedes seguir sin fin.
 
-```bash
-npm install
-npm run dev       # servidor de desarrollo (Vite) con recarga en caliente
-npm run build     # build de producción en dist/
-npm run preview   # sirve el build de producción localmente
-```
-
-Abre la URL que imprime Vite (por defecto `http://localhost:5173`).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/mapas-oscuro.png">
+  <img src="docs/mapas-claro.png" alt="Los seis mapas: Pradera, Cañón, Nevada, Costa, Volcán y Aurora">
+</picture>
 
 ## Cómo se juega
 
-- **Clic** sobre una casilla de césped construible para elegir qué torre construir (o teclas **1/2/3** con el panel de construcción abierto).
-- **Clic** sobre una torre ya construida para mejorarla, especializarla o venderla.
-- **Espacio** o el botón "INICIAR OLEADA" para lanzar la siguiente oleada de enemigos.
-- Defiende el castillo: cada enemigo que llega al final del camino resta una vida. Si las vidas llegan a 0, pierdes.
-- Al completar todas las oleadas puedes seguir en **modo sin fin** con oleadas generadas proceduralmente y cada vez más difíciles.
-- La partida se autoguarda en `localStorage` entre oleadas.
+1. Toca una casilla junto al camino y elige una torre.
+2. Empieza la oleada. Las torres disparan solas y cada enemigo que cae da oro.
+3. Con ese oro, pon más torres o toca una para mejorarla. En el nivel 3 eliges su especialidad.
 
-### Torres
+La primera partida trae una guía paso a paso.
 
-| Torre | Fuerte contra | Especializaciones (nivel 3) |
+| Torre | Para qué sirve | Especialidades |
 |---|---|---|
-| 🏹 Arquera | Cadencia alta, daño moderado | Francotirador (rango/daño ↑↑) · Guardabosques (multidisparo + veneno) |
-| 💣 Cañón | Daño alto, cadencia lenta | Artillería (daño en área) · Lanzallamas (cono de fuego continuo) |
-| ❄️ Hielo | Ralentiza enemigos | Congelación (probabilidad de congelar) · Ventisca (ralentización en área) |
+| Arquera | Rápida y barata, contra goblins y lobos | Francotirador, Guardabosques |
+| Cañón | Pega a varios y rompe la armadura de los gólems | Artillería, Lanzallamas |
+| Hielo | Frena a los que pasan | Congelación, Ventisca |
 
-### Enemigos
+Con teclado: `1` `2` `3` eligen torre, `Espacio` empieza la oleada, `P` pausa y `Esc` cierra.
 
-Goblin (normal), lobo sombrío (rápido), gólem de piedra (tanque) y dragón esquelético (jefe/mega-jefe), cada uno con su propio sprite pixel art animado.
+## Desarrollo
 
-## Estructura del proyecto
+Necesitas Node.js 22.
 
-```
-src/
-├── main.js                 # bootstrap: PIXI.Application, resize, game loop
-├── game.js                 # estado de la partida, UI, oleadas, construcción
-├── constants.js             # balance: tipos de torre/enemigo, colores, costos
-├── components.js            # componentes bitECS (Position, Health, Tower...)
-├── entities.js               # fábricas de entidades (enemigo/torre/proyectil)
-├── towerStats.js            # cálculo de stats por nivel/especialización
-├── sound.js                 # efectos de sonido y música (Web Audio)
-├── data/
-│   ├── map.json              # layout del mapa (camino, construible, inicio/fin)
-│   └── waves.json            # composición de cada oleada
-├── systems/                 # lógica ECS por frame (movimiento, combate, muerte...)
-│   ├── pathSystem.js
-│   ├── movementSystem.js
-│   ├── combatSystem.js
-│   ├── projectileSystem.js
-│   ├── deathSystem.js
-│   ├── renderSystem.js       # sincroniza sprites con el estado ECS + animaciones
-│   └── particleSystem.js     # pool de partículas (impactos, muerte, clima...)
-└── rendering/                # generación procedural de gráficos (Canvas2D → PIXI.Texture)
-    ├── palette.js             # paleta de 16 colores + acentos
-    ├── textures.js            # sprites de enemigos/torres/proyectiles/tiles/UI
-    ├── mapRenderer.js         # fondo, tiles, decoraciones del mapa
-    ├── uiRenderer.js          # paneles y botones pixel art
-    └── effects.js             # sombras y resplandor ambiental
+```bash
+npm ci
+npm run dev
+npm test
+npm run build
 ```
 
-La separación es intencional: `systems/`, `entities.js`, `components.js`, `constants.js` y `towerStats.js` contienen la **lógica de juego** (ECS, balance, reglas); `rendering/` contiene únicamente **generación visual** procedural, sin conocer reglas de daño ni economía.
+`npm test` juega cada mapa completo con un jugador automático: comprueba que se gana combinando torres y que se pierde sin ellas.
 
-## Stack técnico
+## Cómo está hecho
 
-- [PixiJS 7](https://pixijs.com/) — renderer 2D (WebGL)
-- [bitECS](https://github.com/NateTheGreatt/bitECS) — ECS basado en Structure-of-Arrays
-- [Vite](https://vitejs.dev/) — dev server y bundler
+- **Reglas** en `src/game.js`, `src/levels.js` y `src/systems/`, con [bitECS](https://github.com/NateTheGreatt/bitECS). No dependen de la pantalla, por eso se pueden probar solas.
+- **Dibujo** en `src/render/`: vista isométrica en Canvas 2D, sin imágenes. En oscuro, las torres iluminan el tablero; en claro, es una maqueta de papel con sombras.
+- **Interfaz** en `src/main.js`, con HTML y CSS.
+- **Partidas** guardadas en tu navegador. No hay servidor ni cuentas.
+
+Para agregar un mapa basta con describir su camino, sus oleadas y sus colores en `src/levels.js`.
 
 ## Licencia
 
-ISC
+[ISC](LICENSE)
